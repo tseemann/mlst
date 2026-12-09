@@ -23,7 +23,7 @@ my $AUTHOR = 'Torsten Seemann';
 my $URL = 'https://github.com/tseemann/mlst';
 
 # this is just the default schemes to exclude
-my $EXCLUDE = 'ecoli,abaumannii,vcholerae_2,senterica_achtman_2';
+my $EXCLUDE = 'ecoli,abaumannii,vcholerae_2,senterica_achtman_2,efaecium_2';
 
 # database directory from MLST_DBDIR or default to bundled db folder
 my $MLST_DBDIR = path($ENV{MLST_DBDIR} || "$FindBin::RealBin/../db")->realpath;
