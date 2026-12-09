@@ -1,0 +1,10 @@
+{
+  "name": "efaecium_2",
+  "description": "MLST (Bezdíček et al.)",
+  "locus": 8,
+  "download_date": "2026-12-09",
+  "last_updated": "2026-09-21",
+  "source": "pubmlst",
+  "API": "https://rest.pubmlst.org/db/pubmlst_efaecium_seqdef/schemes/2",
+  "authenticated": false
+}
