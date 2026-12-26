@@ -6,7 +6,10 @@
 
 # mlst
 
-Scan contig files against traditional PubMLST typing schemes
+<img src="mlst-logo.jpg" alt="mlst logo" width="128" align="right" />
+
+Scan contig files against traditional 
+PubMLST typing schemes
 
 ## Quick Start
 
