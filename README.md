@@ -7,9 +7,23 @@
 # mlst
 
 <img src="mlst-logo.jpg" alt="mlst logo" width="128" align="right" />
+
 Scan genome asembly files against traditional 
 PubMLST typing schemes, with automatic scheme
 detection and novel allele detection.
+
+
+:warning: Due to 
+[legal restictions](https://pubmlst.org/terms-conditions)
+introduced by PubMLST in December 2024, I am
+no longer permitted to distribute any version
+of the PubMLST datavase with `mlst` 
+after that date. 
+Please use our 
+[mlstdb](https://github.com/MDU-PHL/mlstdb)
+tool to legally obtain the latest 
+shecmes and alleles.
+
 <br clear="right">
 
 ## Quick Start
