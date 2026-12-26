@@ -7,9 +7,10 @@
 # mlst
 
 <img src="mlst-logo.jpg" alt="mlst logo" width="128" align="right" />
-
-Scan contig files against traditional 
-PubMLST typing schemes
+Scan genome asembly files against traditional 
+PubMLST typing schemes, with automatic scheme
+detection and novel allele detection.
+<br clear="right">
 
 ## Quick Start
 
