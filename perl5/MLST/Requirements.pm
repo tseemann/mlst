@@ -75,7 +75,7 @@ sub require_perlmod {
   for my $mod (@arg) {
     my $rc = system("perl -e 'use $mod;'");
     if ($rc) {
-      err("Could not Perl module '$mod'. Please install it. Try 'cpan -i $mod'.");
+      err("Could not load Perl module '$mod'. Please install it. Try 'cpan -i $mod'.");
     }
     else {
       msg("Found Perl module: $mod");

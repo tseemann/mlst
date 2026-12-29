@@ -48,7 +48,7 @@ setup() {
 }
 @test "List schemes --info" {
   run -0 $exe --info
-  [[ "$lines[0]" =~ "LOCII" ]]
+  [[ "$lines[0]" =~ "LOCI" ]]
   [[ "$output" =~ "saureus" ]]
 }
 @test "Passing a folder" {
@@ -59,7 +59,7 @@ setup() {
   run ! $exe null.fa
   [[ "$output" =~ "ERROR" ]]
 }
-@test "Empry input" {
+@test "Empty input" {
   run ! $exe --no-quiet empty.fa
   [[ "$output" =~ "Sequence contains no data" ]]
 }
@@ -94,7 +94,7 @@ setup() {
 }
 @test "Try --skipcheck" {
   run -0 $exe --no-quiet --skipcheck example.fna.gz
-  [[ ! "$output" =~ "Checking mlst dependencie" ]]
+  [[ ! "$output" =~ "Checking mlst dependencies" ]]
 }
 @test "Accept STDIN" {
   run bats_pipe gzip -d -c example.fna.gz \| $exe /dev/stdin
@@ -184,7 +184,7 @@ setup() {
   run -0 "$dir/../scripts/mlst-show_seqs" -s efaecium -t 111
   [[ "$output" =~ ">atpA_2" ]]  
 }
-@test "Eqyally good scheme warning" {
+@test "Equally good scheme warning" {
   run -0 $bin equality.fa.gz 
   [[ "$output" =~ "WARNING:" ]]  
 }

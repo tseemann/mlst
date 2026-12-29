@@ -103,7 +103,7 @@ if ($list or $longlist or $info) {
     }
   }
   elsif ($info) {
-    print_row(qw"SCHEME LOCII TYPES ALLELES DATE LOCII_NAMES");
+    print_row(qw"SCHEME LOCI TYPES ALLELES DATE LOCI_NAMES");
     for my $s (sort { $a->name cmp $b->name } @{ $pubmlst->schemes }) {
       print_row(
         $s->name,
@@ -122,7 +122,7 @@ if ($list or $longlist or $info) {
 
 # build a hash of schemes to ignore from the CSV string
 my %exclude = map { ($_ => 1) } (split m/,/ , $exclude);
-%exclude = () if $scheme;   # don't exclude anything is specific scheme provided
+%exclude = () if $scheme;   # don't exclude anything if specific scheme provided
 my $num_excluded = scalar(keys %exclude);
 msg("Excluding $num_excluded schemes:", (keys %exclude)) if $num_excluded > 0;
 
@@ -318,7 +318,7 @@ sub find_mlst {
   my $res_count=0;
 
   open my $hits, '<', $BLS
-    or err("Can;t open BLAST output");
+    or err("Can't open BLAST output");
 
   foreach (<$hits>) {
     chomp;
@@ -451,7 +451,7 @@ sub setOptions {
     {OPT=>"scheme=s",   VAR=>\$scheme,   DEFAULT=>'', DESC=>"Do not auto-detect, force this scheme"},
     {OPT=>"info!",      VAR=>\$info,     DEFAULT=>0,  DESC=>"More information about schemes"},
     {OPT=>"list!",      VAR=>\$list,     DEFAULT=>0,  DESC=>"List available MLST scheme names"},
-    {OPT=>"longlist!",  VAR=>\$longlist, DEFAULT=>0,  DESC=>"List allelles for all MLST schemes"},
+    {OPT=>"longlist!",  VAR=>\$longlist, DEFAULT=>0,  DESC=>"List alleles for all MLST schemes"},
     {OPT=>"exclude=s",  VAR=>\$exclude,  DEFAULT=>$EXCLUDE,  DESC=>"Ignore these schemes"},
     "OUTPUT FORMAT",
     {OPT=>"full!",   VAR=>\$full,     DEFAULT=>0,  DESC=>"More detailed output format (recommended)"},
@@ -464,9 +464,9 @@ sub setOptions {
     {OPT=>"novel=s", VAR=>\$novel,    DEFAULT=>'', DESC=>"Save novel alleles to this FASTA file"},
     {OPT=>"json=s",  VAR=>\$json_fn,  DEFAULT=>'', DESC=>"Also write results to this file in JSON format"},
     "SCORING",
-    {OPT=>"minid=f",    VAR=>\$minid,    DEFAULT=>95, DESC=>"DNA %identity of full allelle to consider similar/'~''"},
+    {OPT=>"minid=f",    VAR=>\$minid,    DEFAULT=>95, DESC=>"DNA %identity of full allele to consider similar/'~'"},
     {OPT=>"mincov=f",   VAR=>\$mincov,   DEFAULT=>50, DESC=>"DNA %cov to report partial/'?' allele"},
-    {OPT=>"minscore=f", VAR=>\$minscore, DEFAULT=>50, DESC=>"Minumum score out of 100 to match a scheme (when auto --scheme)"},
+    {OPT=>"minscore=f", VAR=>\$minscore, DEFAULT=>50, DESC=>"Minimum score out of 100 to match a scheme (when auto --scheme)"},
     "DATABASE",
     {OPT=>"blastdb=s",  VAR=>\$blastdb,  DEFAULT=>path("$MLST_DBDIR/blast/mlst.fa")->realpath, DESC=>"BLAST database prefix [default via MLST_DBDIR/blast/mlst.fa; --blastdb overrides]"},
     {OPT=>"datadir=s",  VAR=>\$datadir,  DEFAULT=>path("$MLST_DBDIR/pubmlst")->realpath, DESC=>"PubMLST data folders [default via MLST_DBDIR/pubmlst; --datadir overrides]"},
@@ -491,7 +491,7 @@ sub usage {
   print "SYNOPSIS\n  Automatic MLST calling from assembled contigs\n";
   print "USAGE\n";
   print "  % $EXE --longlist                                        # list known schemes\n";
-  print "  % $EXE [options] <contigs.{fasta,gbk,embl}[.gz]          # auto-detect scheme\n";
+  print "  % $EXE [options] <contigs.{fasta,gbk,embl}[.gz]>         # auto-detect scheme\n";
   print "  % $EXE --scheme <scheme> <contigs.{fasta,gbk,embl}[.gz]> # force a scheme\n";
   foreach (@Options) {
     if (ref) {

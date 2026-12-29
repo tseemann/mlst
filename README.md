@@ -8,21 +8,21 @@
 
 <img src="mlst-logo.jpg" alt="mlst logo" width="128" align="right" />
 
-Scan genome asembly files against traditional 
+Scan genome assembly files against traditional 
 PubMLST typing schemes, with automatic scheme
 detection and novel allele detection.
 
 
 :warning: Due to 
-[legal restictions](https://pubmlst.org/terms-conditions)
+[legal restrictions](https://pubmlst.org/terms-conditions)
 introduced by PubMLST in December 2024, I am
 no longer permitted to distribute any version
-of the PubMLST datavase with `mlst` 
+of the PubMLST database with `mlst` 
 after that date. 
 Please use our 
 [mlstdb](https://github.com/MDU-PHL/mlstdb)
 tool to legally obtain the latest 
-shecmes and alleles.
+schemes and alleles.
 
 <br clear="right">
 
@@ -130,7 +130,7 @@ To see which MLST schemes are supported:
 ```
 % mlst --info | csvtk -t pretty
 
-CHEME           LOCII   TYPES   ALLELES   DATE         LOCII_NAMES
+SCHEME           LOCI    TYPES   ALLELES   DATE         LOCI_NAMES
 --------------   -----   -----   -------   ----------   --------------------------------------------------
 mbovis           7       193     154       2025-06-25   adh1 gltX gpsA gyrB pta2 tdk tkt
 mhominis_3       11      43      190       2023-11-05   eST uvrA gyrB ftsY tuf gap p120' vaa lmp1 lmp3 p60
@@ -141,7 +141,7 @@ mgallisepticum   7       119     249       2025-12-05   atpG dppC DUF3196 lgT mr
 mflocculare      3       8       22        2018-07-03   adk rpoB tpiA
 ...
 ```
-This outpuit is TSV by default but will 
+This output is TSV by default but will 
 honour the `--csv` option.
 The older `--list` and `--longlist` are still
 available for backward compatibility.
@@ -169,7 +169,7 @@ The score for a scheme with N alleles is as follows:
 | :----- | :-- | :-----  |
 | +90/N  | exact allele match | `42` |
 | +63/N  | novel allele match (50% of an exact allele) |`~42` |
-| +18/N  | partial allele match (20% of an exact alelle) | `42?`|
+| +18/N  | partial allele match (20% of an exact allele) | `42?`|
 | 0      | missing allele  | `-` |
 | +10    | a matching ST type for the allele combination | `248` |
 
@@ -183,7 +183,7 @@ but eliminates false positives.
 ## Output formats
 
 There are 3 output formats. 
-I recommened using `--full` mode.
+I recommend using `--full` mode.
 By default they are TSV, 
 but CSV can be enabled with `--csv`.
 
@@ -196,7 +196,7 @@ This format does not have any column headings.
 | 1       | Filename      | `genome.gbk` |
 | 2       | Scheme        | `mgenitalium` |
 | 3       | Sequence Type | `148` |
-| 4       | Alelle 1      | `adk(7)` |
+| 4       | Allele 1      | `adk(7)` |
 | 5       | Allele 2      | `atpA(1)` |
 | 6 +     | Allele 3 ...  | ... |
 
@@ -208,10 +208,10 @@ This preferred format has 6 columns:
 | :-----  | :---------- | :------ |
 | FILE    | Input filename | `genome.gbk` |
 | SCHEME  | Auto-detected scheme | `mgenitalium` |
-| ST      | Sequence Type assined | `148` |
+| ST      | Sequence Type assigned | `148` |
 | STATUS  | Quality of genotype | `NOVEL` (read [more](#status)) |
 | SCORE   | Score of genotype | `90` |
-| ALLELES | Indetified alleles | `adk(7);atpA(1);gmk(1);gyrB(1);pgm(3);ppa(1)` |
+| ALLELES | Identified alleles | `adk(7);atpA(1);gmk(1);gyrB(1);pgm(3);ppa(1)` |
 
 #### Status
 
@@ -222,7 +222,7 @@ are subject to change.
 | STATUS  | Meaning | Stable? |
 | :-----  | :------ | :------ |
 | PERFECT | Exact matches to a known ST | YES |
-| NOVEL   | Exact matches, but not ST yet | YES |
+| NOVEL   | Exact matches, but no ST yet | YES |
 | NONE    | No allele matches whatsoever | YES |
 | MIXED   | Has at least one mixed allele | YES
 | MISSING | Has at least one missing allele | no |
@@ -232,7 +232,7 @@ are subject to change.
 ### Legacy `--legacy`
 
 This format has a variable number of columns
-per line, depending on how many allees are
+per line, depending on how many alleles are
 in the scheme found. This makes it hard to 
 use for mixtures of species, so you should use
 `--full` for that mode.
@@ -242,8 +242,8 @@ use for mixtures of species, so you should use
 | FILE     | Input filename   | `genome.gbk` |
 | SCHEME   | From `--scheme`  | `mgenitalium` |
 | ST       | Sequence Type    | `148` |
-| ALLELE_1 | Allele 1 numner  | `7` |
-| ALLELE_2 | Allele 2 numbner | `1` |
+| ALLELE_1 | Allele 1 number  | `7` |
+| ALLELE_2 | Allele 2 number  | `1` |
 | ALLELE_n | Allele number    | _integer_ |
 
 ## Tweaking the output
@@ -252,7 +252,7 @@ The output is TSV (tab-separated values). This makes it easy to parse
 and manipulate with Unix utilities like cut and sort etc. For example, 
 if you only want the filename and ST you can do the following:
 ```
-% mlst --scheme abaumanii AB*.fasta | cut -f1,3 > ST.tsv
+% mlst --scheme abaumannii AB*.fasta | cut -f1,3 > ST.tsv
 ```    
 If you prefer CSV because it loads more smoothly into MS Excel, use the `--csv` option:
 ```
@@ -297,7 +297,7 @@ used, but that only works when scanning a single file.
    }
 ]
 ```
-You can also save the "novel" alleles for submission to PubMLST::
+You can also save the "novel" alleles for submission to PubMLST:
 ```
 % mlst -q --novel nouveau.fa s_myces.fasta
 
@@ -330,9 +330,9 @@ bpilosicoli     Brachyspira     pilosicoli
 <snip>
 ```
 
-Note that that some schemes are species specific, and others are genus
+Note that some schemes are species specific, and others are genus
 specific, so the `SPECIES` column is empty.  Note that the same
-species/genus can apply to multiple schemes, see `abaumanii` above.
+species/genus can apply to multiple schemes, see `abaumannii` above.
 
 ## Updating the bundled database
 
@@ -364,11 +364,11 @@ with `mlst` you can
 
 ### The directory structure
 
-Each MLST scheme exists in a folder withing the `mlst/db/pubmlst` folder.
+Each MLST scheme exists in a folder within the `mlst/db/pubmlst` folder.
 The name of the folder is the scheme name, say `saureus` for 
 *Staphylococcus aureus*. It contains files like this:
 ```
-% cd mlst/db/pubmlst/sareus
+% cd mlst/db/pubmlst/saureus
 % ls -1
 saureus.txt
 arcC.tfa
