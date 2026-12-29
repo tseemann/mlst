@@ -42,14 +42,20 @@ setup() {
   run -0 env MLST_DBDIR="$dir/../db" $exe --list
   [[ "$output" =~ "saureus" ]]
 }
+@test "Non-existent MLST_DBDIR" {
+  run ! env MLST_DBDIR=/nonexistent_mlst_dbdir $exe
+  [[ "$output" =~ "Database directory does not exist" ]]
+}
 @test "List schemes --longlist" {
   run -0 $exe --longlist
   [[ "$output" =~ "saureus" ]]
 }
 @test "List schemes --info" {
   run -0 $exe --info
-  [[ "$lines[0]" =~ "LOCI" ]]
+  [[ "${lines[0]}" =~ "LOCI" ]]
   [[ "$output" =~ "saureus" ]]
+  [[ "$output" =~ efaecium.*20[0-9]{2}-[0-9]{2}-[0-9]{2} ]]
+  [[ ! "$output" =~ mgenitalium${tab}6${tab}0${tab}0${tab} ]]
 }
 @test "Passing a folder" {
   run ! $exe $dir
@@ -154,6 +160,22 @@ setup() {
   run -0 $exe --json "$outfile" example.fna.gz
   [[ -r "$outfile" ]]
   run -0 grep 'sequence_type' "$outfile"
+  run -0 grep '"status"' "$outfile"
+  run -0 grep '"score"' "$outfile"
+}
+@test "Custom --max_target_seqs" {
+  run -0 $exe --max_target_seqs 100000 example.fna
+  [[ "$output" =~ "$SEPI" ]]
+}
+@test "Null allele pstS(0) in efaecium" {
+  run -0 perl -I"$dir/../perl5" -MMLST::Scheme -e '
+    my $s = MLST::Scheme->new(dir => "$ARGV[0]", name => "efaecium");
+    my $sig = $s->signature_of({ atpA=>1, ddl=>1, gdh=>1, purK=>1, gyd=>1, adk=>1 });
+    my $st = $s->sequence_type($sig);
+    $sig =~ s{(?:^|/)\K-(?=/|$)}{0}g if $st ne "-";
+    print "$st $sig";
+  ' "$dir/../db/pubmlst"
+  [[ "$output" == "1421 1/1/1/1/1/0/1" ]]
 }
 @test "Using --outfile" {
   local outfile="${BATS_TMPDIR}/$name.tsv"

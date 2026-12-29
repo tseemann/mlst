@@ -17,7 +17,7 @@ use MLST::Requirements qw(require_exe);
 #..............................................................................
 # Globals
 
-my $VERSION = '2.35.0';
+my $VERSION = '2.36.0';
 my $EXE = path($FindBin::RealScript)->basename;
 my $AUTHOR = 'Torsten Seemann';
 my $URL = 'https://github.com/tseemann/mlst';
@@ -26,7 +26,8 @@ my $URL = 'https://github.com/tseemann/mlst';
 my $EXCLUDE = 'ecoli,abaumannii,vcholerae_2,senterica_achtman_2';
 
 # database directory from MLST_DBDIR or default to bundled db folder
-my $MLST_DBDIR = path($ENV{MLST_DBDIR} || "$FindBin::RealBin/../db")->realpath;
+my $dbdir_raw = $ENV{MLST_DBDIR} || "$FindBin::RealBin/../db";
+my $MLST_DBDIR = -d $dbdir_raw ? path($dbdir_raw)->realpath : path($dbdir_raw);
 
 # internal symbols
 my $SEP = '/';
@@ -42,7 +43,7 @@ my $QUOTECHAR = '"';
 
 my(@Options, $debug, $quiet, $blastdb, $datadir, $threads, $exclude,
              $list, $longlist, $scheme, $legacy, $check, $skipcheck, $label,
-             $minid, $mincov, $minscore, $fofn, $info, $outfile,
+             $minid, $mincov, $minscore, $max_target_seqs, $fofn, $info, $outfile,
              $full, $csv, $json_fn, $nopath, $novel);
 setOptions();
 
@@ -183,6 +184,8 @@ for my $argv (@ARGV) {
     }
   }
 
+  my $status = status_column($ST,$score,@code);
+
   if ($scheme and $legacy) {
     # old style "one scheme" layout
     print_row( $LABEL, $sch, $ST, @code );
@@ -190,7 +193,6 @@ for my $argv (@ARGV) {
   else {
     # new style "autodetect" layout
     my @gene = $sch eq '-' ? () : $scheme{$sch}->genes->@* ;
-    my $status = status_column($ST,$score,@code);
     my @allele = pairwise { "$a($b)" } @gene, @code ;
     if ($full) {
       print_row(
@@ -213,6 +215,8 @@ for my $argv (@ARGV) {
       'filename' => $argv,
       'scheme' => $sch,
       'sequence_type' => $ST,
+      'status' => $status,
+      'score' => $score,
       'alleles' => $sch eq '-' 
         ? undef 
         : { (pairwise { ($a=>$b) } @{$scheme{$sch}->genes}, @code) },
@@ -309,7 +313,7 @@ sub find_mlst {
   run_cmd(" blastn -query $FNA -out $BLS"
          ." -db \Q$blastdb\E -num_threads $threads"
          ." -ungapped -dust no -word_size 32"
-         ." -max_target_seqs 100000"
+         ." -max_target_seqs $max_target_seqs"
          ." -perc_identity $minid -evalue 1E-20"
          ." -outfmt '6 sseqid slen length nident qseqid qstart qend qseq sstrand'"
          );
@@ -372,8 +376,8 @@ sub find_mlst {
     my $ST = $scheme{$name}->sequence_type($sig);
 
     # this is to handle null alleles which produce an ST type
-    if ($ST ne '-' and $sig =~ m{/-}) {
-      $sig =~ s{/-}{/0}g; # want gene(0) not gene(-) in these cases
+    if ($ST ne '-' and $sig =~ m{(?:^|/) - (?:/|$)}x) {
+      $sig =~ s{(?:^|/) \K - (?=/|$)}{0}gx; # want gene(0) not gene(-) in these cases
     }
 
     my $nlocii = $scheme{$name}->num_genes;
@@ -437,6 +441,11 @@ sub show_version {
 sub setOptions {
   use Getopt::Long;
 
+  my $default_blastdb = path("$MLST_DBDIR/blast/mlst.fa");
+  $default_blastdb = $default_blastdb->realpath if -e $default_blastdb;
+  my $default_datadir = path("$MLST_DBDIR/pubmlst");
+  $default_datadir = $default_datadir->realpath if -d $default_datadir;
+
   @Options = (
     "GENERAL",
     {OPT=>"help",       VAR=>\&usage,                 DESC=>"This help"},
@@ -467,9 +476,10 @@ sub setOptions {
     {OPT=>"minid=f",    VAR=>\$minid,    DEFAULT=>95, DESC=>"DNA %identity of full allele to consider similar/'~'"},
     {OPT=>"mincov=f",   VAR=>\$mincov,   DEFAULT=>50, DESC=>"DNA %cov to report partial/'?' allele"},
     {OPT=>"minscore=f", VAR=>\$minscore, DEFAULT=>50, DESC=>"Minimum score out of 100 to match a scheme (when auto --scheme)"},
+    {OPT=>"max_target_seqs=i", VAR=>\$max_target_seqs, DEFAULT=>1000000, DESC=>"Maximum number of aligned BLAST target sequences to keep"},
     "DATABASE",
-    {OPT=>"blastdb=s",  VAR=>\$blastdb,  DEFAULT=>path("$MLST_DBDIR/blast/mlst.fa")->realpath, DESC=>"BLAST database prefix [default via MLST_DBDIR/blast/mlst.fa; --blastdb overrides]"},
-    {OPT=>"datadir=s",  VAR=>\$datadir,  DEFAULT=>path("$MLST_DBDIR/pubmlst")->realpath, DESC=>"PubMLST data folders [default via MLST_DBDIR/pubmlst; --datadir overrides]"},
+    {OPT=>"blastdb=s",  VAR=>\$blastdb,  DEFAULT=>$default_blastdb, DESC=>"BLAST database prefix [default via MLST_DBDIR/blast/mlst.fa; --blastdb overrides]"},
+    {OPT=>"datadir=s",  VAR=>\$datadir,  DEFAULT=>$default_datadir, DESC=>"PubMLST data folders [default via MLST_DBDIR/pubmlst; --datadir overrides]"},
   );
   GetOptions(map {$_->{OPT}, $_->{VAR}} grep { ref }  @Options)
     or exit(1);

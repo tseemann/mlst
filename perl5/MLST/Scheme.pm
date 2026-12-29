@@ -3,6 +3,7 @@ package MLST::Scheme;
 use Moo;
 use Path::Tiny;
 use Data::Dumper;
+use JSON qw(decode_json);
 
 #.................................................................................
 
@@ -23,11 +24,19 @@ sub _tab_file {
 sub _build_last_updated {
   my($self) = @_;
   my $NONE = "Unknown";
+  my $jf = path($self->dir, $self->name, $self->name . '_info.json');
+  if ($jf->is_file) {
+    my $info = eval { decode_json($jf->slurp_raw) };
+    if (ref($info) eq 'HASH' && defined $info->{last_updated}) {
+      my $date = $info->{last_updated};
+      return $date if $date =~ m/^\d{4}-\d{2}-\d{2}$/;
+    }
+  }
   my $df = path($self->dir, $self->name, 'database_version.txt');
   #print Dumper($df);
   return $NONE unless $df->is_file;
   my($date) = $df->lines({count=>1,chomp=>1});
-  return $NONE if $date =~ m/[^\d-]/;
+  return $NONE if !defined($date) || $date eq '' || $date =~ m/[^\d-]/;
   return $date;
 }
 
@@ -73,16 +82,17 @@ sub _build_num_genotypes {
 
 sub _build_num_alleles {
   my($self) = @_;
-  my %count;
-  my @g = $self->genes->@*;
-  for my $sig (keys $self->genotypes->%*) {
-    my @n = split m'/', $sig;
-    @n = map { $g[$_].'_'.$n[$_] } 0 .. $#n;
-    map { $count{$_}++ } @n;
-    #print Dumper($sig, \@n);
+  my $count = 0;
+  for my $gene ($self->genes->@*) {
+    my $tfa = path($self->dir, $self->name, "$gene.tfa");
+    next unless $tfa->is_file;
+    open my $fh, '<', $tfa or next;
+    while (<$fh>) {
+      $count++ if m/^>/;
+    }
+    close $fh;
   }
-  #print Dumper($self->name, $self->num_genes, \%count);
-  return scalar keys %count;
+  return $count;
 }
 
 sub sequence_type {
