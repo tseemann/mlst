@@ -289,7 +289,7 @@ sub status_column {
   my($ST, $score, @code) = @_;
   return 'PERFECT' if $ST =~ m/^\d+$/; # already good
   return 'NONE' if $score <= 0;
-  return 'NOVEL' if ! grep m/\D/, @code;
+  return 'NOVEL' if ! grep { ! m/^\d+(?:\.\d+)?$/ } @code;
   return 'MIXED' if grep m/,/, @code;
   return 'MISSING' if grep m/-/, @code;
   return 'BAD' if $score < 70;
