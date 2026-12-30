@@ -17,7 +17,7 @@ use MLST::Requirements qw(require_exe);
 #..............................................................................
 # Globals
 
-my $VERSION = '2.36.0';
+my $VERSION = '2.36.1';
 my $EXE = path($FindBin::RealScript)->basename;
 my $AUTHOR = 'Torsten Seemann';
 my $URL = 'https://github.com/tseemann/mlst';
@@ -371,7 +371,7 @@ sub find_mlst {
   # find the signature with the fewest missing/approximate alleles
   my @sig = ( [ ($scheme || '-'), '-', join("/", ('-') x $allele_cnt), 0 ] );  # sentinel
 
-  for my $name (keys %res) {
+  for my $name (sort keys %res) {
     my $sig = $scheme{$name}->signature_of($res{$name});
     my $ST = $scheme{$name}->sequence_type($sig);
 
@@ -399,8 +399,13 @@ sub find_mlst {
     push @sig, [ $name, $ST, $sig, $score ] if $score >= $minscore;
   }
 
-  # sort by score highest to lowest
-  @sig = sort { $b->[3] <=> $a->[3] } @sig;
+  # sort by score highest to lowest, then more loci, then scheme name (deterministic)
+  @sig = sort {
+    $b->[3] <=> $a->[3]
+    || ($a->[0] eq '-') <=> ($b->[0] eq '-')
+    || ($scheme{$b->[0]} ? $scheme{$b->[0]}->num_genes : 0) <=> ($scheme{$a->[0]} ? $scheme{$a->[0]}->num_genes : 0)
+    || $a->[0] cmp $b->[0]
+  } @sig;
   
   # mention any equal-firsts
   for my $i (1 .. $#sig) {

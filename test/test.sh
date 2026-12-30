@@ -210,6 +210,16 @@ setup() {
   run -0 $bin equality.fa.gz 
   [[ "$output" =~ "WARNING:" ]]  
 }
+@test "Deterministic tie-breaking across hash seeds" {
+  run -0 env PERL_HASH_SEED=0x1 PERL_PERTURB_KEYS=1 $exe equality.fa.gz
+  local out1="$output"
+  run -0 env PERL_HASH_SEED=0x2 PERL_PERTURB_KEYS=1 $exe equality.fa.gz
+  local out2="$output"
+  run -0 env PERL_HASH_SEED=0x3 PERL_PERTURB_KEYS=1 $exe equality.fa.gz
+  local out3="$output"
+  [[ "$out1" == "$out2" ]]
+  [[ "$out2" == "$out3" ]]
+}
 @test "All schemes present in scheme_species_map.tab" {
   run -0 perl -e '
     my ($pubdir, $mapfile) = @ARGV;
