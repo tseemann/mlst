@@ -17,7 +17,7 @@ use MLST::Requirements qw(require_exe);
 #..............................................................................
 # Globals
 
-my $VERSION = '2.37.3';
+my $VERSION = '2.37.4';
 my $EXE = path($FindBin::RealScript)->basename;
 my $AUTHOR = 'Torsten Seemann';
 my $URL = 'https://github.com/tseemann/mlst';
@@ -343,7 +343,7 @@ sub find_mlst {
     $res_count++;
     dbg("[$res_count] $qid:$qstart-$qend($sstrand) | $sch $gene $num | id=$nident/$alen | cov=$alen/$hlen | seq=$qseq");
 
-    next unless $nident/$hlen >= $mincov/100 ; # need min-cov to reach minid
+    next unless $alen/$hlen >= $mincov/100 ; # need min-cov of allele length (blastn enforces minid)
 
     if ($scheme and $sch ne $scheme) {
       dbg("Skipping $sch.$gene.$num allele as user specified --scheme $scheme");
