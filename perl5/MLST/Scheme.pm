@@ -62,7 +62,8 @@ sub _build_genotypes {
   open my $fh, '<', $self->_tab_file()
     or die "Could not open scheme file: $!";
   while (<$fh>) {
-    next if m/^ST/;
+    # Require trailing tab so only the header row is skipped, not custom ST IDs like "ST1"
+    next if m/^ST\t/;
     s/\r?\n$//;
     my @col = split m/\t/;
     #allow
