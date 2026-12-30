@@ -50,7 +50,7 @@ sub _build_genes {
   open my $fh, '<', $self->_tab_file()
     or die "Could not open scheme file: ".$self->_tab_file();
   my $header = <$fh>;
-  chomp $header;
+  $header =~ s/\r?\n$//;
   my @row = split m/\t/, $header;
   return [ grep { ! m/^(ST|mlst_clade|clonal_complex|species|CC|Lineage)$/ } @row ];
 }
@@ -63,7 +63,7 @@ sub _build_genotypes {
     or die "Could not open scheme file: $!";
   while (<$fh>) {
     next if m/^ST/;
-    chomp;
+    s/\r?\n$//;
     my @col = split m/\t/;
     #allow
     #next unless $col[0] =~ m/^\d+$/;
