@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 MLSTDIR="$DIR/../db/pubmlst"
@@ -8,15 +9,13 @@ BLASTFILE="$BLASTDIR/mlst.fa"
 mkdir -p "$BLASTDIR"
 rm -f "$BLASTFILE"
 
-#for N in $(find $MLSTDIR -maxdepth 1 | grep -v '_2$'); do
-for N in $(find $MLSTDIR -mindepth 1 -maxdepth 1 -type d); do
-  SCHEME=$(basename $N)
+while IFS= read -r -d '' N; do
+  SCHEME="$(basename "$N")"
   echo "Adding: $SCHEME"
-  cat "$MLSTDIR"/$SCHEME/*.tfa \
-  	| grep -v 'not a locus'  \
-  	| sed -e "s/^>/>$SCHEME./" \
-  	>> "$BLASTFILE"
-done
+  cat "$MLSTDIR/$SCHEME"/*.tfa \
+    | sed -e '/not a locus/d' -e "s/^>/>$SCHEME./" \
+    >> "$BLASTFILE"
+done < <(find "$MLSTDIR" -mindepth 1 -maxdepth 1 -type d -print0 | sort -z)
 
 makeblastdb -hash_index -in "$BLASTFILE" -dbtype nucl -title "PubMLST" -parse_seqids
 
