@@ -17,7 +17,7 @@ use MLST::Requirements qw(require_exe);
 #..............................................................................
 # Globals
 
-my $VERSION = '2.37.7';
+my $VERSION = '2.37.8';
 my $EXE = path($FindBin::RealScript)->basename;
 my $AUTHOR = 'Torsten Seemann';
 my $URL = 'https://github.com/tseemann/mlst';
@@ -318,9 +318,9 @@ sub find_mlst {
   my $FNA = "$dir/mlst.fna";
   my $BLS = "$dir/mlst.bls";
 
-  run_cmd("any2fasta -q \Q$fname\E > $FNA");
+  run_cmd("any2fasta -q \Q$fname\E > \Q$FNA\E");
 
-  run_cmd(" blastn -query $FNA -out $BLS"
+  run_cmd(" blastn -query \Q$FNA\E -out \Q$BLS\E"
          ." -db \Q$blastdb\E -num_threads $threads"
          ." -ungapped -dust no -word_size 32"
          ." -max_target_seqs $max_target_seqs"
