@@ -81,7 +81,7 @@ setup() {
   [[ "$output" =~ "$SEPI" ]]  
 }
 @test "Gzipped Genbank" {
-  run -0 $exe example.fna.gz
+  run -0 $exe example.gbk.gz
   [[ "$output" =~ "$SEPI" ]]  
 }
 @test "Bzipped FASTA" {
