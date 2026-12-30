@@ -168,8 +168,8 @@ The score for a scheme with N alleles is as follows:
 | Points | For | Example |
 | :----- | :-- | :-----  |
 | +90/N  | exact allele match | `42` |
-| +63/N  | novel allele match (50% of an exact allele) |`~42` |
-| +18/N  | partial allele match (20% of an exact allele) | `42?`|
+| +63/N  | novel allele match (70% of an exact allele) |`~42` |
+| +45/N  | partial allele match (50% of an exact allele) | `42?`|
 | 0      | missing allele  | `-` |
 | +10    | a matching ST type for the allele combination | `248` |
 
