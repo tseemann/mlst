@@ -95,18 +95,18 @@ while (<$SCH>) {
 scalar(keys %need) or err("Could not find ST$t in $s");
 
 for my $g (sort keys %need) {
-  my $id = $g.'_'.$need{$g};
-  msg("Extracting: $id");
-  fasta_extract("$dir/$g.tfa", $id);
+  my $num = $need{$g};
+  msg("Extracting: ${g}_${num}");
+  fasta_extract("$dir/$g.tfa", $g, $num);
 }
 msg("Done.");
 
 sub fasta_extract {
-  my($fname, $id) = @_;
+  my($fname, $gene, $num) = @_;
   open my $FASTA, '<', $fname or err("Can't open FASTA: $fname");
   my $p=0;
   while (<$FASTA>) {
-    if (m/^>(\S+)/) { $p = ($1 eq $id) }
+    if (m/^>(\S+)/) { $p = ($1 eq "${gene}_${num}" || $1 eq "${gene}-${num}") }
     print $_ if $p;
   }
   close $FASTA;
