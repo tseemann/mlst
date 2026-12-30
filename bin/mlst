@@ -380,6 +380,10 @@ sub find_mlst {
   my @sig = ( [ ($scheme || '-'), '-', join("/", ('-') x $allele_cnt), 0 ] );  # sentinel
 
   for my $name (sort keys %res) {
+    if (!exists $scheme{$name}) {
+      wrn("BLAST database contains scheme '$name' not found in --datadir '$datadir'; skipping");
+      next;
+    }
     my $sig = $scheme{$name}->signature_of($res{$name});
     my $ST = $scheme{$name}->sequence_type($sig);
 
