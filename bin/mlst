@@ -301,7 +301,7 @@ sub status_column {
 sub revcom {
   my($dna) = @_;
   $dna = reverse($dna);
-  $dna =~ tr/ATGCatgc/TACGtacg/;
+  $dna =~ tr/ATGCRYMKSWBDHVatgcrymkswbdhv/TACGYRKMSWVHDBtacgyrkmswvhdb/;
   return $dna;
 }
 #----------------------------------------------------------------------
