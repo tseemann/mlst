@@ -105,6 +105,18 @@ setup() {
 @test "Bad FOFN input" {
   run ! $exe --fofn /dev/null
 }
+@test "Missing FOFN file" {
+  run ! $exe --fofn /nonexistent_fofn.txt
+  [[ "$output" =~ "Unable to read --fofn" ]]
+}
+@test "FOFN with blank lines and CRLF" {
+  local fofn="${BATS_TMPDIR}/fofn_crlf.txt"
+  printf "example.fna\r\n\r\n  example.fna.gz  \r\n\n" > "$fofn"
+  run -0 $exe --quiet --fofn "$fofn"
+  [[ "${#lines[@]}" -eq 2 ]]
+  [[ "${lines[0]}" =~ $SEPI ]]
+  [[ "${lines[1]}" =~ $SEPI ]]
+}
 @test "Try --skipcheck" {
   run -0 $exe --no-quiet --skipcheck example.fna.gz
   [[ ! "$output" =~ "Checking mlst dependencies" ]]

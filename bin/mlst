@@ -69,8 +69,9 @@ else {
 }
 
 if ($fofn) {
+  -r $fofn or err("Unable to read --fofn file '$fofn'");
   msg("Using '$fofn' as source of input files");
-  @ARGV = path($fofn)->lines( {chomp=>1} );
+  @ARGV = grep { length } map { s/\r?\n$//; s/^\s+|\s+$//g; $_ } path($fofn)->lines;
   msg("Read",0+@ARGV,"filenames");
 }
 
