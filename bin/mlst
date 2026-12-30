@@ -83,7 +83,8 @@ $legacy && ! $scheme and err("Must specify a --scheme for --legacy output mode")
 
 my $pubmlst = MLST::PubMLST->new( dir => $datadir );
 my %scheme = (map { ($_->name => $_) } @{$pubmlst->schemes});
-my %nov;  # keep track of novel alleles
+my %nov;  # keep track of novel alleles (keyed by input path)
+my %nov_label;  # map input path to display label for --novel FASTA headers
 
 # in case user is forcing a scheme on us (legacy mode)
 $scheme && ! exists $scheme{$scheme} and err("Invalid --scheme '$scheme'. Check using --list");
@@ -165,13 +166,14 @@ for my $argv (@ARGV) {
   #msg("argv=$argv infile=$infile LABEL=$LABEL label=$label");
 
   # Do the big function call
-  my @matches = find_mlst($argv, $LABEL);
+  $nov_label{$argv} = $LABEL;
+  my @matches = find_mlst($argv, $argv);
   @matches = ($matches[0]) unless $ties;
 
   # delete all novel alleles from failed schemes
   my %keep = map { ($_->[0] => 1) } @matches;
-  foreach (keys %{$nov{$LABEL}}) {
-    delete $nov{$LABEL}{$_} unless $keep{$_};
+  foreach (keys %{$nov{$argv}}) {
+    delete $nov{$argv}{$_} unless $keep{$_};
   }
 
   for my $m (@matches) {
@@ -248,7 +250,8 @@ if ($novel) {
           my $hash = md5_hex($seq);
           my $id = "$sch.$gene-$hash";
           next if $seen{$id}++; # same novel allele in > 1 input file
-          push @new, ">$id $fname\n$seq\n";
+          my $lbl = $nov_label{$fname} // $fname;
+          push @new, ">$id $lbl\n$seq\n";
         }
       }
     }
