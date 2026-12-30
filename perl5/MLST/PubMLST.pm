@@ -20,7 +20,7 @@ has schemes => (
 sub _build_schemes {
   my($self) = @_;
   opendir(my $dh, $self->dir);
-  my @name = grep { substr($_,0,1) ne '.' and -d $self->dir."/$_" } readdir($dh);
+  my @name = sort grep { substr($_,0,1) ne '.' and -d $self->dir."/$_" } readdir($dh);
   closedir $dh;
   return [ map { MLST::Scheme->new(dir=>$self->dir, name=>$_) } @name ];
 }
