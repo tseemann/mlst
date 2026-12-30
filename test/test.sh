@@ -210,3 +210,18 @@ setup() {
   run -0 $bin equality.fa.gz 
   [[ "$output" =~ "WARNING:" ]]  
 }
+@test "All schemes present in scheme_species_map.tab" {
+  run -0 perl -e '
+    my ($pubdir, $mapfile) = @ARGV;
+    open my $fh, "<", $mapfile or die $!;
+    my %mapped;
+    while (<$fh>) {
+      next if /^#/ || /^\s*$/;
+      my ($s) = split /\t/;
+      $mapped{$s} = 1;
+    }
+    opendir my $dh, $pubdir or die $!;
+    my @missing = grep { !/^\./ && -d "$pubdir/$_" && !$mapped{$_} } readdir $dh;
+    die "Missing schemes in $mapfile: @missing\n" if @missing;
+  ' "$dir/../db/pubmlst" "$dir/../db/scheme_species_map.tab"
+}
