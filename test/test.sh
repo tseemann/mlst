@@ -159,7 +159,7 @@ setup() {
   [[ "$output" == "2.001,2.002,10.001" ]]
 }
 @test "Decimal exact alleles classify as NOVEL" {
-  run -0 perl -e 'my @code = ("1", "2.002", "3"); print (!grep { !m/^\d+(?:\.\d+)?$/ } @code) ? "NOVEL" : "OK"'
+  run -0 perl -e 'my @code = ("1", "2.002", "3"); print((!grep { !m/^\d+(?:\.\d+)?$/ } @code) ? "NOVEL" : "OK")'
   [[ "$output" == "NOVEL" ]]
 }
 @test "CSV output" {
