@@ -220,6 +220,16 @@ setup() {
   [[ "$out1" == "$out2" ]]
   [[ "$out2" == "$out3" ]]
 }
+@test "Report all ties with --ties" {
+  run -0 --separate-stderr $exe equality.fa.gz
+  [[ "${#lines[@]}" -eq 1 ]]
+  run -0 --separate-stderr $exe --ties equality.fa.gz
+  [[ "${#lines[@]}" -ge 2 ]]
+  [[ "$stderr" =~ "WARNING:" ]]
+  run -0 --separate-stderr $exe --full --ties equality.fa.gz
+  [[ "${#lines[@]}" -ge 3 ]]
+  [[ "$stderr" =~ "WARNING:" ]]
+}
 @test "All schemes present in scheme_species_map.tab" {
   run -0 perl -e '
     my ($pubdir, $mapfile) = @ARGV;

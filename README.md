@@ -180,6 +180,39 @@ no ST type, use `--minscore 90`. The default is `--minscore 50` which is an
 _ad hoc_ value I have found allows for genuine partial ST matches
 but eliminates false positives.
 
+### Tied schemes
+
+When auto-detecting a scheme, a genome can occasionally match two or more
+schemes with the exact same top score (for example, closely related species or
+overlapping schemes in PubMLST that both score `100`).
+
+Whenever a tie occurs, `mlst` emits a `WARNING:` to `stderr` listing the tied
+schemes and their score, e.g.:
+
+```
+WARNING: cronobacter(428)==ecloacae(528) score=100 genome.fna
+```
+
+By default, `mlst` still outputs a single row per input file and breaks ties
+deterministically by:
+
+1. Highest score
+2. Largest number of loci in the scheme
+3. Scheme name (alphabetically)
+
+If you want to see **all** equally scoring top schemes in the output (rather
+than only the first deterministic winner), pass the `--ties` option:
+
+```
+% mlst --full --ties genome.fna
+```
+
+With `--ties`, `mlst` prints one row per tied top scheme (and includes all tied
+matches in `--json` output) while still emitting the `WARNING:` on `stderr`.
+Note that this can produce more than one output row per input file. If you
+already know the species, consider using `--scheme <name>` to force the
+expected scheme.
+
 ## Output formats
 
 There are 3 output formats. 

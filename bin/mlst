@@ -17,7 +17,7 @@ use MLST::Requirements qw(require_exe);
 #..............................................................................
 # Globals
 
-my $VERSION = '2.36.1';
+my $VERSION = '2.37.0';
 my $EXE = path($FindBin::RealScript)->basename;
 my $AUTHOR = 'Torsten Seemann';
 my $URL = 'https://github.com/tseemann/mlst';
@@ -44,7 +44,7 @@ my $QUOTECHAR = '"';
 my(@Options, $debug, $quiet, $blastdb, $datadir, $threads, $exclude,
              $list, $longlist, $scheme, $legacy, $check, $skipcheck, $label,
              $minid, $mincov, $minscore, $max_target_seqs, $fofn, $info, $outfile,
-             $full, $csv, $json_fn, $nopath, $novel);
+             $full, $ties, $csv, $json_fn, $nopath, $novel);
 setOptions();
 
 #..............................................................................
@@ -165,62 +165,68 @@ for my $argv (@ARGV) {
   #msg("argv=$argv infile=$infile LABEL=$LABEL label=$label");
 
   # Do the big function call
-  my($sch, $ST, $sig, $score) = find_mlst($argv, $LABEL);
-  $scheme && $sch ne $scheme and err("BUG: got back $sch despite --scheme $scheme");
+  my @matches = find_mlst($argv, $LABEL);
+  @matches = ($matches[0]) unless $ties;
 
   # delete all novel alleles from failed schemes
+  my %keep = map { ($_->[0] => 1) } @matches;
   foreach (keys %{$nov{$LABEL}}) {
-    delete $nov{$LABEL}{$_} unless $_ eq $sch;
+    delete $nov{$LABEL}{$_} unless $keep{$_};
   }
 
-  my @code = $sch eq '-' ? () : split m{$SEP}, $sig ;
-  
-  # sort duplicate alleles numerically (only for pure 100% ones)
-  for my $as (@code) {
-    if ($as =~ m/,/ and $as =~ m/^[\d.,]+$/) {
-      #print STDERR "DEBUG: '$as' in [@code]\n";
-      $as = join ',', sort { $a <=> $b } split m/,/, $as;
-      #print STDERR "DEBUG: '$as' in [@code]\n";
-    }
-  }
+  for my $m (@matches) {
+    my($sch, $ST, $sig, $score) = @$m;
+    $scheme && $sch ne $scheme and err("BUG: got back $sch despite --scheme $scheme");
 
-  my $status = status_column($ST,$score,@code);
-
-  if ($scheme and $legacy) {
-    # old style "one scheme" layout
-    print_row( $LABEL, $sch, $ST, @code );
-  } 
-  else {
-    # new style "autodetect" layout
-    my @gene = $sch eq '-' ? () : $scheme{$sch}->genes->@* ;
-    my @allele = pairwise { "$a($b)" } @gene, @code ;
-    if ($full) {
-      print_row(
-        $LABEL,
-        $sch,
-        $ST,
-        $status,
-        $score,
-        join(';',@allele)
-      );
+    my @code = $sch eq '-' ? () : split m{$SEP}, $sig ;
+    
+    # sort duplicate alleles numerically (only for pure 100% ones)
+    for my $as (@code) {
+      if ($as =~ m/,/ and $as =~ m/^[\d.,]+$/) {
+        #print STDERR "DEBUG: '$as' in [@code]\n";
+        $as = join ',', sort { $a <=> $b } split m/,/, $as;
+        #print STDERR "DEBUG: '$as' in [@code]\n";
+      }
     }
+
+    my $status = status_column($ST,$score,@code);
+
+    if ($scheme and $legacy) {
+      # old style "one scheme" layout
+      print_row( $LABEL, $sch, $ST, @code );
+    } 
     else {
-      print_row( $LABEL, $sch, $ST, @allele );
+      # new style "autodetect" layout
+      my @gene = $sch eq '-' ? () : $scheme{$sch}->genes->@* ;
+      my @allele = pairwise { "$a($b)" } @gene, @code ;
+      if ($full) {
+        print_row(
+          $LABEL,
+          $sch,
+          $ST,
+          $status,
+          $score,
+          join(';',@allele)
+        );
+      }
+      else {
+        print_row( $LABEL, $sch, $ST, @allele );
+      }
     }
-  }
 
-  if ($json_fn) {
-    push @$json, {
-      'id' => $LABEL,
-      'filename' => $argv,
-      'scheme' => $sch,
-      'sequence_type' => $ST,
-      'status' => $status,
-      'score' => $score,
-      'alleles' => $sch eq '-' 
-        ? undef 
-        : { (pairwise { ($a=>$b) } @{$scheme{$sch}->genes}, @code) },
-    };
+    if ($json_fn) {
+      push @$json, {
+        'id' => $LABEL,
+        'filename' => $argv,
+        'scheme' => $sch,
+        'sequence_type' => $ST,
+        'status' => $status,
+        'score' => $score,
+        'alleles' => $sch eq '-' 
+          ? undef 
+          : { (pairwise { ($a=>$b) } @{$scheme{$sch}->genes}, @code) },
+      };
+    }
   }
 }
 
@@ -407,18 +413,17 @@ sub find_mlst {
     || $a->[0] cmp $b->[0]
   } @sig;
   
+  # collect all equally scoring top matches (exclude sentinel if a real scheme matched)
+  my @best = grep {
+    $_->[3] == $sig[0][3] && ($sig[0][0] eq '-' || $_->[0] ne '-')
+  } @sig;
+
   # mention any equal-firsts
-  for my $i (1 .. $#sig) {
-    my $scaw = $sig[$i][3];
-    if ($scaw == $sig[0][3]) {
-      wrn("$sig[0][0]($sig[0][1])==$sig[$i][0]($sig[$i][1]) score=$scaw $fname");
-      #wrn(Dumper(\@sig));
-    }
+  for my $i (1 .. $#best) {
+    my $scaw = $best[$i][3];
+    wrn("$best[0][0]($best[0][1])==$best[$i][0]($best[$i][1]) score=$scaw $fname");
   }
   dbg(Dumper(@sig));
-
-  # take the top scorer
-  my @best = @{ $sig[0] };
 
   return @best;
 }
@@ -469,6 +474,7 @@ sub setOptions {
     {OPT=>"exclude=s",  VAR=>\$exclude,  DEFAULT=>$EXCLUDE,  DESC=>"Ignore these schemes"},
     "OUTPUT FORMAT",
     {OPT=>"full!",   VAR=>\$full,     DEFAULT=>0,  DESC=>"More detailed output format (recommended)"},
+    {OPT=>"ties!",   VAR=>\$ties,     DEFAULT=>0,  DESC=>"Report all equally scoring top schemes"},
     {OPT=>"legacy!", VAR=>\$legacy,   DEFAULT=>0,  DESC=>"Use old legacy output with allele header row (requires --scheme)"},
     {OPT=>"csv!",    VAR=>\$csv,      DEFAULT=>0,  DESC=>"Output CSV instead of TSV"},
     {OPT=>"label=s", VAR=>\$label,    DEFAULT=>'', DESC=>"Replace FILE with this name instead"},
