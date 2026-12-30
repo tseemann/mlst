@@ -17,7 +17,7 @@ use MLST::Requirements qw(require_exe);
 #..............................................................................
 # Globals
 
-my $VERSION = '2.37.5';
+my $VERSION = '2.37.6';
 my $EXE = path($FindBin::RealScript)->basename;
 my $AUTHOR = 'Torsten Seemann';
 my $URL = 'https://github.com/tseemann/mlst';
@@ -243,9 +243,9 @@ if ($json_fn) {
 if ($novel) {
   my %seen;
   my @new;
-  for my $fname (keys %nov) {
-    for my $sch (keys %{$nov{$fname}}) {
-      for my $gene (keys %{$nov{$fname}{$sch}}) {
+  for my $fname (sort keys %nov) {
+    for my $sch (sort keys %{$nov{$fname}}) {
+      for my $gene (sort keys %{$nov{$fname}{$sch}}) {
         my $seq = $nov{$fname}{$sch}{$gene};
         if ($seq ne $SEEN) {
           my $hash = md5_hex($seq);
