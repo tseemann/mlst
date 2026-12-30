@@ -74,23 +74,25 @@ msg("Genes: @gene");
 #1       8       4       5       7       1       1       5
 #2       8       4       5       7       9       1       5
 
-open my $SCH, '<', $sf;
+open my $SCH, '<', $sf or err("Can't open scheme file: $sf");
 my @hdr;
 my %need;
 while (<$SCH>) {
-  chomp;
+  s/\r?\n$//;
   my @x = split m/\t/;
+  next unless @x && defined $x[0];
   if ($x[0] eq 'ST') {
     @hdr = @x[1 .. @gene];
     next;
   }
-  elsif ($x[0] == $t) {
+  elsif ($x[0] eq $t) {
     @hdr or err("No header found in $sf");
     #msg(Dumper(\@gene, \@hdr, \@x));
     %need = map { ($hdr[$_] => $x[1+$_] ) } (0 .. $#hdr);
     last;
   }
 }
+close $SCH;
 
 scalar(keys %need) or err("Could not find ST$t in $s");
 
