@@ -52,7 +52,7 @@ sub _build_genes {
   my $header = <$fh>;
   $header =~ s/\r?\n$//;
   my @row = split m/\t/, $header;
-  return [ grep { ! m/^(ST|mlst_clade|clonal_complex|species|CC|Lineage)$/ } @row ];
+  return [ grep { ! m/^(ST|mlst_clade|clonal_complex|species|CC|Lineage|MLST_cluster)$/ } @row ];
 }
 
 sub _build_genotypes {

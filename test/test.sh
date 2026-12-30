@@ -62,6 +62,7 @@ setup() {
   [[ "${lines[0]}" =~ "LOCI" ]]
   [[ "$output" =~ "saureus" ]]
   [[ "$output" =~ efaecium${tab}.*${tab}${expected_date}${tab} ]]
+  [[ "$output" =~ aphagocytophilum${tab}7${tab} ]]
   [[ ! "$output" =~ mgenitalium${tab}6${tab}0${tab}0${tab} ]]
 }
 @test "Passing a folder" {
