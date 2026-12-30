@@ -10,7 +10,7 @@ use strict;
 #----------------------------------------------------------------------
 sub require_var {
   my($var, $reason) = @_;
-  $reason ||= 'nullarbor';
+  $reason ||= 'mlst';
   my $value = $ENV{$var};
   if ($value) {
     msg("Found $reason environmental variable $var=$value");
@@ -24,7 +24,7 @@ sub require_var {
 #----------------------------------------------------------------------
 sub require_file {
   my($fname, $reason) = @_;
-  $reason || 'nullarbor';
+  $reason ||= 'mlst';
   if (-r $fname) {
     msg("Found file required by $reason: $fname");
   }
