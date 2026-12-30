@@ -46,6 +46,10 @@ setup() {
   run ! env MLST_DBDIR=/nonexistent_mlst_dbdir $exe
   [[ "$output" =~ "Database directory does not exist" ]]
 }
+@test "Explicit --datadir overrides non-existent MLST_DBDIR" {
+  run -0 env MLST_DBDIR=/nonexistent_mlst_dbdir $exe --datadir "$dir/../db/pubmlst" --list
+  [[ "$output" =~ "saureus" ]]
+}
 @test "List schemes --longlist" {
   run -0 $exe --longlist
   [[ "$output" =~ "saureus" ]]
