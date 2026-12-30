@@ -125,8 +125,17 @@ setup() {
 }
 
 @test "Decimal allele IDs are reported" {
-   run -0 perl -e '$line = "ngstar.penA_2.002\t884\t884\t884\tq1\t1\t884\tACGT\tplus"; $line =~ m/^ (\w+)\.(\w+)[_-](\d+(?:\.\d+)?) \t (\d+) \t (\d+) \t (\d+) \t (\S+) \t (\d+) \t (\d+) \t (\S+) \t (\S+) $/x or exit 1; print "$1 $2 $3"'
+   run -0 perl -e '$line = "ngstar.penA_2.002\t884\t884\t884\tq1\t1\t884\tACGT\tplus"; $line =~ m/^ (\w+)\.([^\t]+?)[_-](\d+(?:\.\d+)?) \t (\d+) \t (\d+) \t (\d+) \t (\S+) \t (\d+) \t (\d+) \t (\S+) \t (\S+) $/x or exit 1; print "$1 $2 $3"'
    [[ "$output" == "ngstar penA 2.002" ]]
+}
+@test "Locus names with hyphens and apostrophes match" {
+   run -0 perl -e '
+     for my $case (["halobacteria.EF-2_1", "halobacteria EF-2 1"], ["halobacteria.rpoB\x27_1", "halobacteria rpoB\x27 1"], ["mhominis_3.p120\x27_1", "mhominis_3 p120\x27 1"]) {
+       my $line = "$case->[0]\t500\t500\t500\tq1\t1\t500\tACGT\tplus";
+       $line =~ m/^ (\w+)\.([^\t]+?)[_-](\d+(?:\.\d+)?) \t (\d+) \t (\d+) \t (\d+) \t (\S+) \t (\d+) \t (\d+) \t (\S+) \t (\S+) $/x or die "failed: $case->[0]";
+       "$1 $2 $3" eq $case->[1] or die "mismatch: $1 $2 $3 vs $case->[1]";
+     }
+   '
 }
 
 @test "Decimal duplicate alleles sort numerically" {
