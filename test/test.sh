@@ -51,10 +51,13 @@ setup() {
   [[ "$output" =~ "saureus" ]]
 }
 @test "List schemes --info" {
+  local expected_date
+  expected_date=$(perl -n -e 'print $1 if /"last_updated"\s*:\s*"(\d{4}-\d{2}-\d{2})"/' "$dir/../db/pubmlst/efaecium/efaecium_info.json")
+  [[ -n "$expected_date" ]]
   run -0 $exe --info
   [[ "${lines[0]}" =~ "LOCI" ]]
   [[ "$output" =~ "saureus" ]]
-  [[ "$output" =~ efaecium.*20[0-9]{2}-[0-9]{2}-[0-9]{2} ]]
+  [[ "$output" =~ efaecium${tab}.*${tab}${expected_date}${tab} ]]
   [[ ! "$output" =~ mgenitalium${tab}6${tab}0${tab}0${tab} ]]
 }
 @test "Passing a folder" {
