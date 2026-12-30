@@ -365,7 +365,9 @@ sub find_mlst {
       # next if $res{$sch}{$gene};
 
       my $label = ($alen == $hlen) ? "~$num" : "${num}?";
-      $res{$sch}{$gene} ||= $label;
+      if (!exists $res{$sch}{$gene} or ($alen == $hlen and $res{$sch}{$gene} =~ m/\?$/)) {
+        $res{$sch}{$gene} = $label;
+      }
       if ($novel and $alen==$hlen) {
         # only update hash if we haven't seen a good version yet
         $qseq = revcom($qseq) if $sstrand eq 'minus';
