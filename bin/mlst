@@ -70,7 +70,7 @@ else {
 
 if ($fofn) {
   msg("Using '$fofn' as source of input files");
-  @ARGV = path($fofn)->lines( {chomp=>1} );;
+  @ARGV = path($fofn)->lines( {chomp=>1} );
   msg("Read",0+@ARGV,"filenames");
 }
 
@@ -111,7 +111,7 @@ if ($list or $longlist or $info) {
         $s->name,
         $s->num_genes,
         $s->num_genotypes,
-        $s->num_alleles,,
+        $s->num_alleles,
         $s->last_updated,
         join(' ', $s->genes->@*),
       );
