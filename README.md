@@ -381,7 +381,7 @@ tool to help you do this.
 
 If you do download a new database, make
 sure it's in `/path/to/mlst/db/pubmlst`
-and run `scripts/mlst-make_blast_db` before
+and run `mlst --setupdb` before
 attempting to run `mlst`.
 
 If you want `mlst` to use a different bundled database
@@ -419,8 +419,9 @@ as the scheme file (ie. `saureus.txt`) or it will not work.
 ### The scheme file
 
 The `saureus.txt` is a tab-separated file containing one ST definition
-per row. The header line must be present.  Extra columns with names
-`mlst_clade,clonal_complex,species,CC,Lineage` are ignored.
+per row. The header line must be present.  Extra metadata columns with names
+`mlst_clade,clonal_complex,species,CC,Lineage,MLST_cluster` are not treated as
+loci (and are reported in the `META` column of `--full` and `meta` in `--json`).
 
 ```
 % head -n 5 saureus.txt
@@ -468,7 +469,7 @@ ambiguous IUPAC symbols. *i.e.* just `A,T,C,G`.
 1. Make a new folder in `mlst/db/pubmlst/SCHEME`
 2. Put your `SCHEME.txt` file in there
 3. Put your `ALLELE.tfa` files in there
-4. Run `mlst/scripts/mlst-make_blast_db` to update the BLAST indices
+4. Run `mlst --setupdb` to update the BLAST and KMA indices
 5. Run `mlst --info | grep SCHEME` to see if it exists
 6. Run `mlst --scheme SCHEME file.fasta` to see if it works
 

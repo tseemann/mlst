@@ -17,7 +17,7 @@ use MLST::Requirements qw(require_exe);
 #..............................................................................
 # Globals
 
-my $VERSION = '2.40.0';
+my $VERSION = '2.41.0';
 my $EXE = path($FindBin::RealScript)->basename;
 my $AUTHOR = 'Torsten Seemann';
 my $URL = 'https://github.com/tseemann/mlst';
@@ -41,7 +41,7 @@ my $QUOTECHAR = '"';
 #..............................................................................
 # Command line options
 
-my(@Options, $debug, $quiet, $blastdb, $datadir, $threads, $exclude,
+my(@Options, $debug, $quiet, $blastdb, $datadir, $setupdb, $threads, $exclude,
              $list, $longlist, $scheme, $legacy, $check, $skipcheck, $label,
              $minid, $mincov, $minscore, $max_target_seqs, $fofn, $info, $outfile,
              $full, $ties, $csv, $json_fn, $nopath, $novel);
@@ -61,7 +61,7 @@ if ($skipcheck) {
 }
 else {  
   msg("Checking $EXE dependencies:");
-  require_exe('blastn', 'any2fasta');
+  require_exe($setupdb ? ('makeblastdb', 'kma') : ('blastn', 'any2fasta'));
   if ($check) {
     msg("OK.");
     exit(0);
@@ -94,6 +94,11 @@ $scheme && ! exists $scheme{$scheme} and err("Invalid --scheme '$scheme'. Check 
 if ($scheme and $minscore != 0) {
   msg("Setting --minscore=0 because user chose --scheme");
   $minscore=0;
+}
+
+if ($setupdb) {
+  setup_db($pubmlst, $blastdb);
+  exit(0);
 }
 
 if ($list or $longlist or $info) {
@@ -320,6 +325,55 @@ sub run_cmd {
     or err("COMMAND FAILED: $cmd");
 }
 #----------------------------------------------------------------------
+sub setup_db {
+  my($pubmlst, $blastdb_path) = @_;
+
+  my $fasta = path($blastdb_path);
+  my $blastdir = $fasta->parent;
+  $blastdir->mkpath unless -d $blastdir;
+  -w $blastdir or err("Cannot write to database directory: $blastdir");
+
+  msg("Collating allele sequences from $datadir into $fasta");
+  open my $out, '>', $fasta
+    or err("Could not write to $fasta: $!");
+
+  my $nschemes = 0;
+  my $nseqs = 0;
+  for my $s (@{ $pubmlst->schemes }) {
+    my $sname = $s->name;
+    $nschemes++;
+    for my $gene (@{ $s->genes }) {
+      my $tfa = path($s->dir, $sname, "$gene.tfa");
+      next unless $tfa->is_file;
+      open my $in, '<', $tfa
+        or err("Could not open allele file $tfa: $!");
+      while (<$in>) {
+        next if m/not a locus/;
+        if (s/^>/>$sname./) {
+          $nseqs++;
+        }
+        print {$out} $_;
+      }
+      close $in;
+    }
+  }
+  close $out;
+  $nseqs > 0 or err("No allele sequences found in $datadir");
+  msg("Collated $nseqs allele sequences across $nschemes schemes");
+
+  msg("Building BLAST database: $fasta");
+  run_cmd("makeblastdb -hash_index -in \Q$fasta\E -dbtype nucl -title PubMLST -parse_seqids");
+
+  my $kmaprefix = $fasta =~ s/\.fa$//r;
+  my $kma_redir = $debug ? '' : ' >/dev/null 2>&1';
+  msg("Building KMA index: $kmaprefix");
+  run_cmd("kma index -i \Q$fasta\E -o \Q$kmaprefix\E$kma_redir");
+
+  unlink $fasta or wrn("Could not remove temporary FASTA $fasta: $!");
+  msg("Database setup complete in $blastdir");
+  return;
+}
+#----------------------------------------------------------------------
 sub find_mlst {
   my($fname, $LABEL) = @_;
 
@@ -507,6 +561,7 @@ sub setOptions {
     {OPT=>"minscore=f", VAR=>\$minscore, DEFAULT=>50, DESC=>"Minimum score out of 100 to match a scheme (when auto --scheme)"},
     {OPT=>"max_target_seqs=i", VAR=>\$max_target_seqs, DEFAULT=>1000000, DESC=>"Maximum number of aligned BLAST target sequences to keep"},
     "DATABASE",
+    {OPT=>"setupdb!",   VAR=>\$setupdb,  DEFAULT=>0, DESC=>"Build BLAST and KMA indexes from --datadir into --blastdb folder"},
     {OPT=>"blastdb=s",  VAR=>\$blastdb,  DEFAULT=>$default_blastdb, DESC=>"BLAST database prefix [default via MLST_DBDIR/blast/mlst.fa; --blastdb overrides]"},
     {OPT=>"datadir=s",  VAR=>\$datadir,  DEFAULT=>$default_datadir, DESC=>"PubMLST data folders [default via MLST_DBDIR/pubmlst; --datadir overrides]"},
   );

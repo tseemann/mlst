@@ -294,3 +294,18 @@ setup() {
     die "Missing schemes in $mapfile: @missing\n" if @missing;
   ' "$dir/../db/pubmlst" "$dir/../db/scheme_species_map.tab"
 }
+@test "Setup BLAST and KMA indexes with --setupdb" {
+  local tmpdb="${BATS_TMPDIR}/mlst_setupdb"
+  rm -rf "$tmpdb"
+  mkdir -p "$tmpdb/pubmlst"
+  cp -r "$dir/../db/pubmlst/sepidermidis" "$tmpdb/pubmlst/"
+  run -0 $bin --setupdb --datadir "$tmpdb/pubmlst" --blastdb "$tmpdb/blast/mlst.fa"
+  [[ ! -e "$tmpdb/blast/mlst.fa" ]]
+  [[ -s "$tmpdb/blast/mlst.fa.nin" ]]
+  [[ -s "$tmpdb/blast/mlst.comp.b" ]]
+  [[ -s "$tmpdb/blast/mlst.seq.b" ]]
+  [[ -s "$tmpdb/blast/mlst.name" ]]
+  [[ -s "$tmpdb/blast/mlst.length.b" ]]
+  run -0 $exe --datadir "$tmpdb/pubmlst" --blastdb "$tmpdb/blast/mlst.fa" example.fna
+  [[ "$output" =~ "$SEPI" ]]
+}

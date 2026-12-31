@@ -24,4 +24,8 @@ db/pubmlst.old*/
 eb/blast.old*/
 db/pubmlst/dbases.xml
 db/blast/mlst.fa
+db/blast/*.comp.b
+db/blast/*.seq.b
+db/blast/*.name
+db/blast/*.length.b
 tmp/

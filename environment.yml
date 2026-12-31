@@ -9,6 +9,7 @@ dependencies:
   - perl-list-moreutils
   - perl-moo
   - blast >=2.16.0
+  - kma
   - any2fasta >=0.6.0
   - bats-core
   - zlib
