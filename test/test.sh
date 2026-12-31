@@ -195,6 +195,22 @@ setup() {
   run -0 grep 'sequence_type' "$outfile"
   run -0 grep '"status"' "$outfile"
   run -0 grep '"score"' "$outfile"
+  run -0 grep '"meta"' "$outfile"
+}
+@test "META column in --full output" {
+  run -0 $exe --full example.fna
+  [[ "${lines[0]}" =~ ${tab}META$ ]]
+  [[ "${lines[1]}" =~ ${tab}-$ ]]
+}
+@test "Scheme metadata_of extracts clonal_complex and MLST_cluster" {
+  run -0 perl -I"$dir/../perl5" -MMLST::Scheme -e '
+    my $e = MLST::Scheme->new(dir => $ARGV[0], name => "efaecium");
+    my $m1 = join(";", map { "$_->[0]=$_->[1]" } @{$e->metadata_of("1421")});
+    my $a = MLST::Scheme->new(dir => $ARGV[0], name => "aphagocytophilum");
+    my $m2 = join(";", map { "$_->[0]=$_->[1]" } @{$a->metadata_of("1")});
+    print "$m1|$m2";
+  ' "$dir/../db/pubmlst"
+  [[ "$output" == "clonal_complex=CC17|clonal_complex=6;MLST_cluster=1" ]]
 }
 @test "Custom --max_target_seqs" {
   run -0 $exe --max_target_seqs 100000 example.fna

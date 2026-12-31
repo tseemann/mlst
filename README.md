@@ -235,7 +235,7 @@ This format does not have any column headings.
 
 ### Full `--full` (recommended)
 
-This preferred format has 6 columns:
+This preferred format has 7 columns:
 
 | Column  | Description | Example |
 | :-----  | :---------- | :------ |
@@ -245,6 +245,7 @@ This preferred format has 6 columns:
 | STATUS  | Quality of genotype | `NOVEL` (read [more](#status)) |
 | SCORE   | Score of genotype | `90` |
 | ALLELES | Identified alleles | `adk(7);atpA(1);gmk(1);gyrB(1);pgm(3);ppa(1)` |
+| META    | Extra scheme metadata (`name=value;...` or `-`) | `clonal_complex=CC17` |
 
 #### Status
 

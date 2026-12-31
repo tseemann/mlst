@@ -2,6 +2,7 @@ package MLST::PubMLST;
 
 use Moo;
 use MLST::Scheme;
+use MLST::Logger qw(err);
 
 #.................................................................................
 
@@ -9,7 +10,7 @@ has dir => (
   is => 'ro',
   required => 1,
   isa => sub { 
-    die "$_[0] is not a directory" unless -d $_[0] 
+    err("$_[0] is not a directory") unless -d $_[0];
   },
 );
 

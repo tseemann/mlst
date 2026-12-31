@@ -17,7 +17,7 @@ use MLST::Requirements qw(require_exe);
 #..............................................................................
 # Globals
 
-my $VERSION = '2.37.8';
+my $VERSION = '2.40.0';
 my $EXE = path($FindBin::RealScript)->basename;
 my $AUTHOR = 'Torsten Seemann';
 my $URL = 'https://github.com/tseemann/mlst';
@@ -151,7 +151,7 @@ if ($scheme and $legacy) {
   print_row( qw"FILE SCHEME ST", @{ $scheme{$scheme}->genes } );
 }
 elsif ($full) {
-  print_row( qw"FILE SCHEME ST STATUS SCORE ALLELES" );
+  print_row( qw"FILE SCHEME ST STATUS SCORE ALLELES META" );
 }
 
 my $dir = Path::Tiny->tempdir(CLEANUP=>1);
@@ -193,6 +193,9 @@ for my $argv (@ARGV) {
     }
 
     my $status = status_column($ST,$score,@code);
+    my $meta = ($full || $json_fn) && $sch ne '-'
+      ? $scheme{$sch}->metadata_of($ST)
+      : [];
 
     if ($scheme and $legacy) {
       # old style "one scheme" layout
@@ -203,13 +206,17 @@ for my $argv (@ARGV) {
       my @gene = $sch eq '-' ? () : $scheme{$sch}->genes->@* ;
       my @allele = pairwise { "$a($b)" } @gene, @code ;
       if ($full) {
+        my $meta_str = @$meta
+          ? join(';', map { "$_->[0]=$_->[1]" } @$meta)
+          : '-';
         print_row(
           $LABEL,
           $sch,
           $ST,
           $status,
           $score,
-          join(';',@allele)
+          join(';',@allele),
+          $meta_str,
         );
       }
       else {
@@ -225,6 +232,7 @@ for my $argv (@ARGV) {
         'sequence_type' => $ST,
         'status' => $status,
         'score' => $score,
+        'meta' => { map { $_->[0] => $_->[1] } @$meta },
         'alleles' => $sch eq '-' 
           ? undef 
           : { (pairwise { ($a=>$b) } @{$scheme{$sch}->genes}, @code) },

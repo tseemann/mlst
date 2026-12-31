@@ -4,6 +4,7 @@ use Moo;
 use Path::Tiny;
 use Data::Dumper;
 use JSON qw(decode_json);
+use MLST::Logger qw(err msg);
 
 #.................................................................................
 
@@ -12,6 +13,7 @@ has name => (is=>'ro', required=>1);
 has genes => (is=>'lazy');
 has num_genes => (is=>'lazy');
 has genotypes => (is=>'lazy');
+has metadata => (is=>'lazy');
 has num_genotypes => (is=>'lazy');
 has num_alleles => (is=>'lazy');
 has last_updated => (is=>'lazy');
@@ -48,7 +50,7 @@ sub _build_num_genes {
 sub _build_genes {
   my($self) = @_;
   open my $fh, '<', $self->_tab_file()
-    or die "Could not open scheme file: ".$self->_tab_file();
+    or err("Could not open scheme file: ".$self->_tab_file().": $!");
   my $header = <$fh>;
   $header =~ s/\r?\n$//;
   my @row = split m/\t/, $header;
@@ -60,7 +62,7 @@ sub _build_genotypes {
   my $res = {};
   my @gene = @{ $self->genes };
   open my $fh, '<', $self->_tab_file()
-    or die "Could not open scheme file: $!";
+    or err("Could not open scheme file: ".$self->_tab_file().": $!");
   while (<$fh>) {
     # Require trailing tab so only the header row is skipped, not custom ST IDs like "ST1"
     next if m/^ST\t/;
@@ -72,6 +74,37 @@ sub _build_genotypes {
     $res->{ $sig } = $col[0];
   }  
   return $res;
+}
+
+sub _build_metadata {
+  my($self) = @_;
+  my $meta = {};
+  open my $fh, '<', $self->_tab_file()
+    or err("Could not open scheme file: ".$self->_tab_file().": $!");
+  my $header = <$fh>;
+  return $meta unless defined $header;
+  $header =~ s/\r?\n$//;
+  my @hdr = split m/\t/, $header;
+  my @extra_idx = grep { $hdr[$_] =~ m/^(mlst_clade|clonal_complex|species|CC|Lineage|MLST_cluster)$/ } (1 .. $#hdr);
+  return $meta unless @extra_idx;
+  while (<$fh>) {
+    # Require trailing tab so only the header row is skipped, not custom ST IDs like "ST1"
+    next if m/^ST\t/;
+    s/\r?\n$//;
+    my @col = split m/\t/;
+    my $st = $col[0];
+    next unless defined $st && length $st;
+    my @pairs;
+    for my $i (@extra_idx) {
+      my $val = $col[$i];
+      if (defined $val && $val ne '') {
+        push @pairs, [ $hdr[$i], $val ];
+      }
+    }
+    $meta->{$st} = \@pairs if @pairs;
+  }
+  close $fh;
+  return $meta;
 }
 
 sub _build_num_genotypes {
@@ -99,6 +132,12 @@ sub _build_num_alleles {
 sub sequence_type {
   my($self, $sig) = @_;
   return $self->genotypes->{ $sig } || '-';
+}
+
+sub metadata_of {
+  my($self, $st) = @_;
+  return [] if !defined($st) || $st eq '-';
+  return $self->metadata->{$st} || [];
 }
 
 sub signature_of {
