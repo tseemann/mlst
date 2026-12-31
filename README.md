@@ -71,7 +71,7 @@ If you are using [Conda](https://bioconda.github.io/user/install.html)
 ```   
 ## Usage
 
-Simply just give it a genome file in FASTA/GenBank/EMBL format,
+Simply just give it a genome file in FASTA/GenBank/EMBL/FASTQ format,
 optionally compressed with gzip, zip or bzip2.
 
 ```
@@ -86,7 +86,14 @@ It returns a tab-separated line containing
 * the allele IDs
 
 You can give it multiple files at once, and they can be in
-FASTA/GenBank/EMBL format, and even compressed with gzip, bzip2 or zip.
+FASTA/GenBank/EMBL/FASTQ format, and even compressed with gzip, bzip2 or zip.
+
+For FASTQ reads (Illumina or ONT), `mlst` uses `kma` to extract consensus
+allele sequences before running the standard BLAST typing pipeline (run
+`mlst --setupdb` first to build the KMA index). Paired-end R2 files are
+auto-detected and consolidated when present (disable with `--no-pair`), ONT
+long reads are auto-detected by read length, and minimum consensus depth can
+be adjusted with `--mindepth` (default `3`).
 
 ```
 % mlst genomes/*

@@ -8,6 +8,7 @@ use Data::Dumper;
 use Path::Tiny;
 use List::MoreUtils qw(pairwise);
 use Digest::MD5 qw(md5_hex);
+use IO::Uncompress::AnyUncompress;
 use JSON;
 use MLST::PubMLST;
 use MLST::Scheme;
@@ -17,7 +18,7 @@ use MLST::Requirements qw(require_exe);
 #..............................................................................
 # Globals
 
-my $VERSION = '2.41.0';
+my $VERSION = '2.42.0';
 my $EXE = path($FindBin::RealScript)->basename;
 my $AUTHOR = 'Torsten Seemann';
 my $URL = 'https://github.com/tseemann/mlst';
@@ -44,7 +45,7 @@ my $QUOTECHAR = '"';
 my(@Options, $debug, $quiet, $blastdb, $datadir, $setupdb, $threads, $exclude,
              $list, $longlist, $scheme, $legacy, $check, $skipcheck, $label,
              $minid, $mincov, $minscore, $max_target_seqs, $fofn, $info, $outfile,
-             $full, $ties, $csv, $json_fn, $nopath, $novel);
+             $full, $ties, $csv, $json_fn, $nopath, $novel, $mindepth, $pair);
 setOptions();
 
 #..............................................................................
@@ -61,7 +62,7 @@ if ($skipcheck) {
 }
 else {  
   msg("Checking $EXE dependencies:");
-  require_exe($setupdb ? ('makeblastdb', 'kma') : ('blastn', 'any2fasta'));
+  require_exe($setupdb ? ('makeblastdb', 'kma') : ('blastn', 'any2fasta', 'kma'));
   if ($check) {
     msg("OK.");
     exit(0);
@@ -161,7 +162,27 @@ elsif ($full) {
 
 my $dir = Path::Tiny->tempdir(CLEANUP=>1);
 
+my %paired_r2;
+my %skip_r2;
+if ($pair) {
+  my %argv_real = map { -e $_ ? (path($_)->realpath->stringify => $_) : () } @ARGV;
+  for my $f (@ARGV) {
+    next unless -r $f && !-d $f && is_fastq($f);
+    if (my $r2 = find_r2($f)) {
+      $paired_r2{$f} = $r2;
+      my $r2_real = path($r2)->realpath->stringify;
+      if (exists $argv_real{$r2_real} && $argv_real{$r2_real} ne $f) {
+        $skip_r2{$argv_real{$r2_real}} = $f;
+      }
+    }
+  }
+}
+
 for my $argv (@ARGV) {
+  if ($skip_r2{$argv}) {
+    msg("Skipping $argv (paired with $skip_r2{$argv})");
+    next;
+  }
   -r $argv or err("Unable to read from '$argv'");
   -d $argv and err("'$argv' seems to be a directory, not a file");
   my $LABEL;
@@ -173,7 +194,7 @@ for my $argv (@ARGV) {
 
   # Do the big function call
   $nov_label{$argv} = $LABEL;
-  my @matches = find_mlst($argv, $argv);
+  my @matches = find_mlst($argv, $argv, $paired_r2{$argv});
   @matches = ($matches[0]) unless $ties;
 
   # delete all novel alleles from failed schemes
@@ -374,13 +395,115 @@ sub setup_db {
   return;
 }
 #----------------------------------------------------------------------
+sub is_fastq {
+  my($fname) = @_;
+  return 0 unless -f $fname && -r $fname;
+  my $z = IO::Uncompress::AnyUncompress->new($fname) or return 0;
+  my $is_fq = 0;
+  while (defined(my $line = <$z>)) {
+    next if $line =~ m/^\s*$/;
+    $is_fq = ($line =~ m/^\@/) ? 1 : 0;
+    last;
+  }
+  $z->close;
+  return $is_fq;
+}
+#----------------------------------------------------------------------
+sub find_r2 {
+  my($r1) = @_;
+  my $p = path($r1);
+  my $parent = $p->parent;
+  my $base = $p->basename;
+  for my $re (
+    [ qr/_R1(?=[_.])/,  '_R2' ],
+    [ qr/\.R1(?=\.)/,   '.R2' ],
+    [ qr/_1(?=\.(?:f(?:ast)?q)(?:\.(?:gz|bz2))?$)/i, '_2' ],
+    [ qr/\.1(?=\.(?:f(?:ast)?q)(?:\.(?:gz|bz2))?$)/i, '.2' ],
+  ) {
+    my $cand = $base;
+    if ($cand =~ s/$re->[0]/$re->[1]/ && $cand ne $base) {
+      my $r2 = $parent->child($cand);
+      return $r2->stringify if -f $r2 && -r $r2;
+    }
+  }
+  return undef;
+}
+#----------------------------------------------------------------------
+sub is_ont_fastq {
+  my($fname) = @_;
+  my $z = IO::Uncompress::AnyUncompress->new($fname) or return 0;
+  my @lens;
+  while (@lens < 100) {
+    my $hdr = <$z>;
+    last unless defined $hdr;
+    my $seq = <$z>;
+    last unless defined $seq;
+    my $plus = <$z>;
+    my $qual = <$z>;
+    $seq =~ s/\r?\n$//;
+    push @lens, length($seq);
+  }
+  $z->close;
+  return 0 unless @lens;
+  @lens = sort { $a <=> $b } @lens;
+  my $median = $lens[ int(@lens / 2) ];
+  dbg("FASTQ median read length ($fname): $median bp (n=" . scalar(@lens) . ")");
+  return $median > 600 ? 1 : 0;
+}
+#----------------------------------------------------------------------
+sub run_kma {
+  my($r1, $r2, $out_fna) = @_;
+  my $kmaprefix = $blastdb =~ s/\.fa$//r;
+  -r "$kmaprefix.comp.b"
+    or err("KMA index not found ($kmaprefix.comp.b); please run: $EXE --setupdb");
+
+  my $kma_out = "$dir/kma";
+  my $is_ont = $r2 ? 0 : is_ont_fastq($r1);
+  my $in_arg = $r2 ? "-ipe \Q$r1\E \Q$r2\E" : "-i \Q$r1\E";
+  my $extra = $is_ont ? " -bcNano -bc 0.7" : "";
+  my $redir = $debug ? '' : ' >/dev/null 2>&1';
+
+  msg("Detected " . ($is_ont ? "ONT" : ($r2 ? "paired-end Illumina" : "single-end Illumina")) . " FASTQ: $r1" . ($r2 ? " + $r2" : ""));
+  run_cmd("kma $in_arg -t_db \Q$kmaprefix\E -o \Q$kma_out\E"
+         ." -t $threads -na -nf -mmap -bcd $mindepth$extra$redir");
+
+  my $fsa = "$kma_out.fsa";
+  my $nseqs = 0;
+  open my $out, '>', $out_fna or err("Can't write $out_fna: $!");
+  if (-s $fsa) {
+    open my $in, '<', $fsa or err("Can't open KMA output $fsa: $!");
+    while (<$in>) {
+      if (m/^>/) {
+        $nseqs++;
+        print {$out} $_;
+      }
+      else {
+        s/-//g; # strip KMA deletion gap placeholders
+        print {$out} $_;
+      }
+    }
+    close $in;
+  }
+  close $out;
+  msg("KMA extracted $nseqs candidate allele sequences");
+  return $nseqs;
+}
+#----------------------------------------------------------------------
 sub find_mlst {
-  my($fname, $LABEL) = @_;
+  my($fname, $LABEL, $r2) = @_;
 
   my $FNA = "$dir/mlst.fna";
   my $BLS = "$dir/mlst.bls";
 
-  run_cmd("any2fasta -q \Q$fname\E > \Q$FNA\E");
+  if (is_fastq($fname)) {
+    my $nseqs = run_kma($fname, $r2, $FNA);
+    if ($nseqs == 0) {
+      return ( [ ($scheme || '-'), '-', join("/", ('-') x $allele_cnt), 0 ] );
+    }
+  }
+  else {
+    run_cmd("any2fasta -q \Q$fname\E > \Q$FNA\E");
+  }
 
   run_cmd(" blastn -query \Q$FNA\E -out \Q$BLS\E"
          ." -db \Q$blastdb\E -num_threads $threads"
@@ -560,6 +683,9 @@ sub setOptions {
     {OPT=>"mincov=f",   VAR=>\$mincov,   DEFAULT=>50, DESC=>"DNA %cov to report partial/'?' allele"},
     {OPT=>"minscore=f", VAR=>\$minscore, DEFAULT=>50, DESC=>"Minimum score out of 100 to match a scheme (when auto --scheme)"},
     {OPT=>"max_target_seqs=i", VAR=>\$max_target_seqs, DEFAULT=>1000000, DESC=>"Maximum number of aligned BLAST target sequences to keep"},
+    "FASTQ",
+    {OPT=>"mindepth=i", VAR=>\$mindepth, DEFAULT=>3, DESC=>"Minimum read depth per base for KMA consensus"},
+    {OPT=>"pair!",      VAR=>\$pair,     DEFAULT=>1, DESC=>"Auto-detect and pair R1/R2 FASTQ files (disable with --no-pair)"},
     "DATABASE",
     {OPT=>"setupdb!",   VAR=>\$setupdb,  DEFAULT=>0, DESC=>"Build BLAST and KMA indexes from --datadir into --blastdb folder"},
     {OPT=>"blastdb=s",  VAR=>\$blastdb,  DEFAULT=>$default_blastdb, DESC=>"BLAST database prefix [default via MLST_DBDIR/blast/mlst.fa; --blastdb overrides]"},

@@ -309,3 +309,71 @@ setup() {
   run -0 $exe --datadir "$tmpdb/pubmlst" --blastdb "$tmpdb/blast/mlst.fa" example.fna
   [[ "$output" =~ "$SEPI" ]]
 }
+@test "FASTQ typing via KMA (Illumina paired, --no-pair, ONT)" {
+  local tmpdb="${BATS_TMPDIR}/mlst_fastq_test"
+  rm -rf "$tmpdb"
+  mkdir -p "$tmpdb/pubmlst"
+  cp -r "$dir/../db/pubmlst/sepidermidis" "$tmpdb/pubmlst/"
+  run -0 $bin --quiet --setupdb --datadir "$tmpdb/pubmlst" --blastdb "$tmpdb/blast/mlst.fa"
+
+  # Build tiny Illumina R1/R2 (150bp) and ONT (~800bp) FASTQ files from sepidermidis ST184 alleles
+  perl -MIO::Compress::Gzip -e '
+    my ($pubdir, $outdir) = @ARGV;
+    my @alleles = (["arcC",16],["aroE",1],["gtr",2],["mutS",1],["pyrR",2],["tpiA",1],["yqiL",1]);
+    my @seqs;
+    for my $a (@alleles) {
+      open my $fh, "<", "$pubdir/sepidermidis/$a->[0].tfa" or die $!;
+      my ($keep, $buf) = (0, "");
+      while (<$fh>) {
+        if (/^>(\S+)/) { $keep = ($1 eq "$a->[0]_$a->[1]"); }
+        elsif ($keep) { s/\s+//g; $buf .= $_; }
+      }
+      close $fh;
+      push @seqs, $buf;
+    }
+    sub rc { my $s = reverse shift; $s =~ tr/ACGTacgt/TGCAtgca/; $s }
+    my $z1 = IO::Compress::Gzip->new("$outdir/sample_R1.fastq.gz") or die $!;
+    my $z2 = IO::Compress::Gzip->new("$outdir/sample_R2.fastq.gz") or die $!;
+    my $zo = IO::Compress::Gzip->new("$outdir/ont.fastq.gz") or die $!;
+    my ($id, $oid) = (0, 0);
+    for my $s (@seqs) {
+      my $pad = ("A" x 100) . $s . ("T" x 100);
+      for (my $i = 0; $i <= length($pad) - 200; $i += 15) {
+        my $frag = substr($pad, $i, 200);
+        my $r1 = substr($frag, 0, 150);
+        my $r2 = rc(substr($frag, -150));
+        $id++;
+        print $z1 "\@ill_${id}/1\n$r1\n+\n" . ("I" x length($r1)) . "\n";
+        print $z2 "\@ill_${id}/2\n$r2\n+\n" . ("I" x length($r2)) . "\n";
+      }
+      my $lr = ("ACGT" x 50) . $s . ("TGCA" x 50);
+      for my $rep (1..10) {
+        $oid++;
+        my $seq = ($rep % 2) ? $lr : rc($lr);
+        print $zo "\@ont_${oid}\n$seq\n+\n" . ("I" x length($seq)) . "\n";
+      }
+    }
+    $z1->close; $z2->close; $zo->close;
+  ' "$tmpdb/pubmlst" "$tmpdb"
+
+  # Auto-detect R2 from R1
+  run -0 $exe --datadir "$tmpdb/pubmlst" --blastdb "$tmpdb/blast/mlst.fa" "$tmpdb/sample_R1.fastq.gz"
+  [[ "${#lines[@]}" -eq 1 ]]
+  [[ "$output" =~ "$SEPI" ]]
+
+  # Consolidate when both R1 and R2 are passed
+  run -0 $exe --datadir "$tmpdb/pubmlst" --blastdb "$tmpdb/blast/mlst.fa" "$tmpdb/sample_R1.fastq.gz" "$tmpdb/sample_R2.fastq.gz"
+  [[ "${#lines[@]}" -eq 1 ]]
+  [[ "$output" =~ "$SEPI" ]]
+
+  # --no-pair disables R1/R2 consolidation
+  run -0 $exe --no-pair --datadir "$tmpdb/pubmlst" --blastdb "$tmpdb/blast/mlst.fa" "$tmpdb/sample_R1.fastq.gz" "$tmpdb/sample_R2.fastq.gz"
+  [[ "${#lines[@]}" -eq 2 ]]
+  [[ "${lines[0]}" =~ "$SEPI" ]]
+  [[ "${lines[1]}" =~ "$SEPI" ]]
+
+  # ONT long reads auto-detected
+  run -0 $exe --datadir "$tmpdb/pubmlst" --blastdb "$tmpdb/blast/mlst.fa" "$tmpdb/ont.fastq.gz"
+  [[ "${#lines[@]}" -eq 1 ]]
+  [[ "$output" =~ "$SEPI" ]]
+}
